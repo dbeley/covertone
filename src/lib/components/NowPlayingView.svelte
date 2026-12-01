@@ -84,6 +84,10 @@
     player.seek(time);
   }
 
+  function handleSeekBy(delta: number) {
+    player.seek(Math.max(0, Math.min(duration, currentTime + delta)));
+  }
+
   function handlePrev() {
     player.handlePreviousTrack();
   }
@@ -247,7 +251,15 @@
         </div>
 
         <!-- Main controls -->
-        <div class="flex items-center gap-5">
+        <div class="flex items-center gap-2 sm:gap-5">
+          <button
+            class="px-3 py-2 rounded-xl text-sm font-semibold tabular-nums ring-1 ring-border transition-all duration-150 active:scale-90 text-text-dim hover:text-text hover:ring-accent/60 hover:bg-white/5"
+            onclick={() => handleSeekBy(-5)}
+            aria-label="Seek back 5 seconds"
+          >
+            -5
+          </button>
+
           <button
             class="p-2.5 rounded-xl transition-all duration-150 active:scale-90 text-text-dim hover:text-text hover:bg-white/5"
             onclick={handlePrev}
@@ -285,6 +297,14 @@
               <polygon points="5,4 17,12 5,20" />
               <rect x="17" y="4" width="3" height="16" rx="1" />
             </svg>
+          </button>
+
+          <button
+            class="px-3 py-2 rounded-xl text-sm font-semibold tabular-nums ring-1 ring-border transition-all duration-150 active:scale-90 text-text-dim hover:text-text hover:ring-accent/60 hover:bg-white/5"
+            onclick={() => handleSeekBy(5)}
+            aria-label="Seek forward 5 seconds"
+          >
+            +5
           </button>
         </div>
 
