@@ -158,6 +158,9 @@ function createPlayer() {
       generation++;
       const currentGeneration = generation;
       engine = new AudioEngine();
+      // Engines are recreated per track, so re-apply the playback rate or a
+      // slowed-down practice session would snap back to 1× on every new song.
+      engine.setRate(get(settings).playbackRate);
       scrobbled = false;
 
       const currentEngine = engine;
@@ -322,6 +325,10 @@ function createPlayer() {
     },
     seek(time: number) {
       if (engine) engine.seek(time);
+    },
+    setRate(rate: number) {
+      settings.setPlaybackRate(rate);
+      if (engine) engine.setRate(get(settings).playbackRate);
     },
     handlePreviousTrack() {
       const now = Date.now();

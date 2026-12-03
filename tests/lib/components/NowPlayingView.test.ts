@@ -36,6 +36,7 @@ vi.mock("$lib/stores/player", () => ({
     setShuffle: vi.fn(),
     setRepeating: vi.fn(),
     setFavorited: vi.fn(),
+    setRate: vi.fn(),
   },
 }));
 
@@ -63,6 +64,7 @@ vi.mock("$lib/stores/settings", () => ({
           theme: "dark",
           appliedTheme: "dark",
           fullscreen: false,
+          playbackRate: 1,
         });
         return vi.fn();
       },
@@ -141,6 +143,57 @@ describe("NowPlayingView", () => {
     expect(screen.getByLabelText("Pause")).toBeTruthy();
     expect(screen.getByLabelText("Next")).toBeTruthy();
     expect(screen.getByLabelText("Favorite")).toBeTruthy();
+  });
+
+  it("exposes the playback speed control with the current rate", () => {
+    mockPlayerState.status = "playing";
+    mockPlayerState.currentTrack = {
+      title: "Test Song",
+      artist: "Test Artist",
+      album: "Test Album",
+      coverArt: "123",
+    };
+    render(NowPlayingView);
+    const pill = screen.getByLabelText("Playback speed");
+    expect(pill.textContent?.trim()).toBe("1×");
+  });
+
+  it("opens the speed sheet and nudges the rate by 0.05", async () => {
+    mockPlayerState.status = "playing";
+    mockPlayerState.currentTrack = {
+      title: "Test Song",
+      artist: "Test Artist",
+      album: "Test Album",
+      coverArt: "123",
+    };
+    vi.mocked(player.setRate).mockClear();
+    render(NowPlayingView);
+
+    await fireEvent.click(screen.getByLabelText("Playback speed"));
+    expect(screen.getByText("pitch preserved")).toBeTruthy();
+
+    await fireEvent.click(screen.getByLabelText("Faster by 0.05x"));
+    expect(player.setRate).toHaveBeenCalledWith(1.05);
+
+    await fireEvent.click(screen.getByLabelText("Slower by 0.05x"));
+    expect(player.setRate).toHaveBeenLastCalledWith(0.95);
+  });
+
+  it("applies a speed preset from the sheet", async () => {
+    mockPlayerState.status = "playing";
+    mockPlayerState.currentTrack = {
+      title: "Test Song",
+      artist: "Test Artist",
+      album: "Test Album",
+      coverArt: "123",
+    };
+    vi.mocked(player.setRate).mockClear();
+    render(NowPlayingView);
+
+    await fireEvent.click(screen.getByLabelText("Playback speed"));
+    await fireEvent.click(screen.getByLabelText("Set playback speed to 0.75×"));
+
+    expect(player.setRate).toHaveBeenCalledWith(0.75);
   });
 
   it("shows time display", () => {
