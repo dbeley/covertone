@@ -10,6 +10,7 @@ function createMockAudio() {
     paused: true,
     volume: 1,
     playbackRate: 1,
+    defaultPlaybackRate: 1,
     preservesPitch: true,
     addEventListener: vi.fn((event: string, handler: EventListener) => {
       (listeners[event] ??= []).push(handler);
@@ -28,7 +29,10 @@ function createMockAudio() {
     pause: vi.fn().mockImplementation(() => {
       audio.paused = true;
     }),
-    load: vi.fn(),
+    load: vi.fn().mockImplementation(() => {
+      // Mirrors the media load algorithm, which resets playbackRate.
+      audio.playbackRate = 1;
+    }),
   };
 
   function emit(event: string) {
@@ -91,7 +95,15 @@ describe("AudioEngine", () => {
   it("setRate applies the playback rate to the audio element", () => {
     engine.setRate(0.65);
     expect(mock.audio.playbackRate).toBe(0.65);
+    // defaultPlaybackRate is what the element falls back to after a load.
+    expect(mock.audio.defaultPlaybackRate).toBe(0.65);
     expect(engine.getRate()).toBe(0.65);
+  });
+
+  it("keeps the rate across load(), which resets playbackRate", () => {
+    engine.setRate(0.65);
+    engine.load("https://example.com/stream");
+    expect(mock.audio.playbackRate).toBe(0.65);
   });
 
   it("setRate clamps outside the supported range", () => {

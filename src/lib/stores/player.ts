@@ -20,9 +20,18 @@ export interface PlayerState {
   currentTime: number;
   duration: number;
   volume: number;
+  rate: number;
   repeating: boolean;
   shuffle: boolean;
   favorited: boolean;
+}
+
+export const MIN_PLAYBACK_RATE = 0.25;
+export const MAX_PLAYBACK_RATE = 2;
+
+function clampRate(rate: number): number {
+  if (!Number.isFinite(rate)) return 1;
+  return Math.min(MAX_PLAYBACK_RATE, Math.max(MIN_PLAYBACK_RATE, rate));
 }
 
 function createPlayer() {
@@ -39,6 +48,7 @@ function createPlayer() {
     currentTime: 0,
     duration: 0,
     volume: 1,
+    rate: 1,
     repeating: false,
     shuffle: false,
     favorited: false,
@@ -157,10 +167,12 @@ function createPlayer() {
       if (engine) engine.destroy();
       generation++;
       const currentGeneration = generation;
+      // A different song starts at normal speed; replaying the same one (to
+      // work a passage again) keeps the rate that was chosen for it.
+      const trackRate =
+        currentState.currentTrack?.id === track.id ? currentState.rate : 1;
       engine = new AudioEngine();
-      // Engines are recreated per track, so re-apply the playback rate or a
-      // slowed-down practice session would snap back to 1× on every new song.
-      engine.setRate(get(settings).playbackRate);
+      engine.setRate(trackRate);
       scrobbled = false;
 
       const currentEngine = engine;
@@ -210,6 +222,7 @@ function createPlayer() {
         currentTrack: track,
         status: "loading",
         favorited: !!track.starred,
+        rate: trackRate,
       }));
 
       if ("mediaSession" in navigator) {
@@ -327,8 +340,9 @@ function createPlayer() {
       if (engine) engine.seek(time);
     },
     setRate(rate: number) {
-      settings.setPlaybackRate(rate);
-      if (engine) engine.setRate(get(settings).playbackRate);
+      const next = clampRate(rate);
+      if (engine) engine.setRate(next);
+      update((s) => ({ ...s, rate: next }));
     },
     handlePreviousTrack() {
       const now = Date.now();
@@ -379,6 +393,7 @@ function createPlayer() {
         currentTime: 0,
         duration: 0,
         volume: 1,
+        rate: 1,
         repeating: false,
         shuffle: false,
         favorited: false,

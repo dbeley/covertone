@@ -5,6 +5,7 @@ export type ErrorCallback = () => void;
 
 export class AudioEngine {
   private audio: HTMLAudioElement;
+  private rate = 1;
   private onTimeUpdateCb: TimeUpdateCallback | null = null;
   private onEndedCb: EndedCallback | null = null;
   private onLoadedCb: LoadedCallback | null = null;
@@ -42,6 +43,9 @@ export class AudioEngine {
   load(url: string): void {
     this.audio.src = url;
     this.audio.load();
+    // The media element's load algorithm resets playbackRate back to
+    // defaultPlaybackRate, so the rate has to be restored explicitly here.
+    this.audio.playbackRate = this.rate;
   }
 
   play(): Promise<void> {
@@ -70,7 +74,11 @@ export class AudioEngine {
 
   setRate(rate: number): void {
     const safe = Number.isFinite(rate) ? rate : 1;
-    this.audio.playbackRate = Math.max(0.25, Math.min(2, safe));
+    this.rate = Math.max(0.25, Math.min(2, safe));
+    // Keep defaultPlaybackRate in sync: it is the value the media element
+    // falls back to whenever a new resource is loaded.
+    this.audio.defaultPlaybackRate = this.rate;
+    this.audio.playbackRate = this.rate;
   }
 
   getRate(): number {
