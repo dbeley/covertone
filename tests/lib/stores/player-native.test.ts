@@ -18,6 +18,7 @@ const mockEngine = {
   play: vi.fn().mockResolvedValue(undefined),
   pause: vi.fn(),
   destroy: vi.fn(),
+  setRate: vi.fn(),
   onTimeUpdate: vi.fn(),
   onEnded: vi.fn(),
   onLoaded: vi.fn(),

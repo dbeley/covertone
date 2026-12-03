@@ -19,6 +19,8 @@ const mockEngine = {
   toggle: vi.fn(),
   seek: vi.fn(),
   setVolume: vi.fn(),
+  setRate: vi.fn(),
+  getRate: vi.fn().mockReturnValue(1),
   getCurrentTime: vi.fn().mockReturnValue(0),
   getDuration: vi.fn().mockReturnValue(0),
   isPaused: vi.fn().mockImplementation(() => mockPaused),
@@ -38,6 +40,7 @@ vi.mock("$lib/player/AudioEngine", () => ({
 }));
 
 import { player } from "$lib/stores/player";
+import { settings } from "$lib/stores/settings";
 
 const mockSong: Song = {
   id: "1",
@@ -393,5 +396,27 @@ describe("player store", () => {
 
     delete (window as unknown as { NativeMedia?: object }).NativeMedia;
     URL.createObjectURL = originalCreate;
+  });
+
+  it("setRate applies the rate to the live engine and persists it", () => {
+    settings.setPlaybackRate(1);
+    player.setStreamBase("https://example.com/rest/stream?id=");
+    player.playTrack(mockSong);
+
+    player.setRate(0.7);
+
+    expect(mockEngine.setRate).toHaveBeenCalledWith(0.7);
+    expect(get(settings).playbackRate).toBe(0.7);
+  });
+
+  it("re-applies the stored rate to each new engine", () => {
+    settings.setPlaybackRate(0.6);
+    player.setStreamBase("https://example.com/rest/stream?id=");
+
+    player.playTrack(mockSong);
+
+    // Every playTrack builds a fresh AudioEngine, which would otherwise
+    // default back to 1x and silently undo a slowed-down practice session.
+    expect(mockEngine.setRate).toHaveBeenCalledWith(0.6);
   });
 });

@@ -30,6 +30,9 @@ export class AudioEngine {
 
   constructor() {
     this.audio = new Audio();
+    // Keep pitch intact when slowing down — mandatory for practising
+    // an instrument along a recording.
+    this.audio.preservesPitch = true;
     this.audio.addEventListener("timeupdate", this.handleTimeUpdate);
     this.audio.addEventListener("ended", this.handleEnded);
     this.audio.addEventListener("loadedmetadata", this.handleLoaded);
@@ -63,6 +66,15 @@ export class AudioEngine {
 
   setVolume(volume: number): void {
     this.audio.volume = Math.max(0, Math.min(1, volume));
+  }
+
+  setRate(rate: number): void {
+    const safe = Number.isFinite(rate) ? rate : 1;
+    this.audio.playbackRate = Math.max(0.25, Math.min(2, safe));
+  }
+
+  getRate(): number {
+    return this.audio.playbackRate;
   }
 
   getCurrentTime(): number {

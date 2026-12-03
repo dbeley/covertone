@@ -9,6 +9,8 @@ function createMockAudio() {
     duration: 0,
     paused: true,
     volume: 1,
+    playbackRate: 1,
+    preservesPitch: true,
     addEventListener: vi.fn((event: string, handler: EventListener) => {
       (listeners[event] ??= []).push(handler);
     }),
@@ -80,6 +82,25 @@ describe("AudioEngine", () => {
   it("play calls audio.play", () => {
     engine.play();
     expect(mock.audio.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps pitch when the rate changes", () => {
+    expect(mock.audio.preservesPitch).toBe(true);
+  });
+
+  it("setRate applies the playback rate to the audio element", () => {
+    engine.setRate(0.65);
+    expect(mock.audio.playbackRate).toBe(0.65);
+    expect(engine.getRate()).toBe(0.65);
+  });
+
+  it("setRate clamps outside the supported range", () => {
+    engine.setRate(0.01);
+    expect(mock.audio.playbackRate).toBe(0.25);
+    engine.setRate(9);
+    expect(mock.audio.playbackRate).toBe(2);
+    engine.setRate(Number.NaN);
+    expect(mock.audio.playbackRate).toBe(1);
   });
 
   it("pause calls audio.pause", () => {

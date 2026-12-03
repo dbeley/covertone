@@ -18,6 +18,8 @@
   let shuffle = $derived($player.shuffle);
   let favorited = $derived($player.favorited);
   let fullscreen = $derived($settings.fullscreen);
+  let rate = $derived($settings.playbackRate);
+  let rateOpen = $state(false);
   let serverUrl = $derived($settings.serverUrl);
   let username = $derived($settings.username);
   let password = $derived($settings.password);
@@ -86,6 +88,20 @@
 
   function handleSeekBy(delta: number) {
     player.seek(Math.max(0, Math.min(duration, currentTime + delta)));
+  }
+
+  // Playback speed for slow practice. 0.05× steps keep fine control, and the
+  // audio element preserves pitch so slowing a passage down does not detune it.
+  const RATE_STEP = 0.05;
+  const RATE_PRESETS = [0.5, 0.75, 0.9, 1, 1.25];
+
+  function formatRate(value: number): string {
+    const safe = Number.isFinite(value) ? value : 1;
+    return `${safe.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}×`;
+  }
+
+  function nudgeRate(delta: number) {
+    player.setRate(Math.round((rate + delta) * 100) / 100);
   }
 
   function handlePrev() {
@@ -309,7 +325,16 @@
         </div>
 
         <!-- Secondary controls -->
-        <div class="flex items-center gap-5">
+        <div class="flex items-center gap-3 sm:gap-5">
+          <button
+            class="px-3 py-2 rounded-xl text-sm font-semibold tabular-nums ring-1 transition-all duration-150 active:scale-90 {rate !== 1 ? 'text-accent ring-accent/60 bg-accent/10' : 'text-text-dim ring-border hover:text-text hover:ring-accent/60 hover:bg-white/5'}"
+            onclick={() => (rateOpen = !rateOpen)}
+            aria-label="Playback speed"
+            aria-expanded={rateOpen}
+          >
+            {formatRate(rate)}
+          </button>
+
           <button
             class="p-2.5 rounded-xl transition-all duration-150 active:scale-90 {shuffle ? 'bg-accent/15 text-accent shadow-sm shadow-accent/10' : 'text-text-dim hover:text-text hover:bg-white/5'}"
             onclick={toggleShuffle}
@@ -350,6 +375,81 @@
       {/if}
     </div>
   </div>
+
+  <!-- Playback speed sheet (root level so the scrolling body cannot clip it) -->
+  {#if rateOpen && currentTrack}
+    <div class="fixed inset-0 z-40 bg-black/50" onclick={() => (rateOpen = false)} role="presentation"></div>
+    <div
+      class="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-3xl border-t border-border bg-surface/95 backdrop-blur-xl shadow-2xl px-5 pt-3"
+      style="padding-bottom: calc(1.25rem + var(--safe-area-inset-bottom, 0px))"
+      role="dialog"
+      aria-label="Playback speed"
+      tabindex="-1"
+      ontouchstart={(e) => e.stopPropagation()}
+      ontouchmove={(e) => e.stopPropagation()}
+    >
+      <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-text-dim/30"></div>
+
+      <div class="flex items-center justify-between mb-4">
+        <span class="text-sm font-semibold">Playback speed</span>
+        <button
+          class="p-1.5 rounded-lg text-text-dim hover:text-text hover:bg-white/5 transition-all duration-150"
+          onclick={() => (rateOpen = false)}
+          aria-label="Close playback speed"
+        >
+          <svg viewBox="0 0 24 24" class="w-4 h-4 fill-current">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Fine control, 0.05x per tap -->
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <button
+          class="w-14 h-12 rounded-xl text-xl font-semibold ring-1 ring-border text-text-dim hover:text-text hover:bg-white/5 active:scale-90 transition-all duration-150 disabled:opacity-40"
+          onclick={() => nudgeRate(-RATE_STEP)}
+          aria-label="Slower by 0.05x"
+          disabled={rate <= 0.25}
+        >
+          −
+        </button>
+
+        <div class="text-center">
+          <div class="text-2xl font-bold tabular-nums text-accent">{formatRate(rate)}</div>
+          <div class="text-[11px] text-text-dim">pitch preserved</div>
+        </div>
+
+        <button
+          class="w-14 h-12 rounded-xl text-xl font-semibold ring-1 ring-border text-text-dim hover:text-text hover:bg-white/5 active:scale-90 transition-all duration-150 disabled:opacity-40"
+          onclick={() => nudgeRate(RATE_STEP)}
+          aria-label="Faster by 0.05x"
+          disabled={rate >= 2}
+        >
+          +
+        </button>
+      </div>
+
+      <div class="grid grid-cols-5 gap-2">
+        {#each RATE_PRESETS as preset (preset)}
+          <button
+            class="py-2 rounded-lg text-xs font-semibold tabular-nums ring-1 transition-all duration-150 active:scale-95 {Math.abs(rate - preset) < 0.001 ? 'text-accent ring-accent/60 bg-accent/15' : 'text-text-dim ring-border hover:text-text hover:bg-white/5'}"
+            onclick={() => player.setRate(preset)}
+            aria-label="Set playback speed to {formatRate(preset)}"
+          >
+            {formatRate(preset)}
+          </button>
+        {/each}
+      </div>
+
+      <button
+        class="w-full mt-3 py-2.5 rounded-xl text-xs font-semibold ring-1 ring-border text-text-dim hover:text-text hover:bg-white/5 transition-all duration-150"
+        onclick={() => player.setRate(1)}
+        aria-label="Reset playback speed to normal"
+      >
+        Reset to 1×
+      </button>
+    </div>
+  {/if}
 </div>
 
 <style>

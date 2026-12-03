@@ -164,4 +164,35 @@ describe("settings store", () => {
     settings.reset();
     expect(get(settings).offlineCacheEnabled).toBe(false);
   });
+
+  it("has default playback rate of 1", () => {
+    const state = get(settings);
+    expect(state.playbackRate).toBe(1);
+  });
+
+  it("setPlaybackRate persists and clamps to the supported range", () => {
+    settings.setPlaybackRate(0.7);
+    expect(get(settings).playbackRate).toBe(0.7);
+    expect(localStorage.getItem("covertone-settings")).toContain(
+      '"playbackRate":0.7',
+    );
+
+    settings.setPlaybackRate(0.01);
+    expect(get(settings).playbackRate).toBe(0.25);
+
+    settings.setPlaybackRate(5);
+    expect(get(settings).playbackRate).toBe(2);
+  });
+
+  it("persists playback rate across reload", () => {
+    settings.setPlaybackRate(0.65);
+    settings.reload();
+    expect(get(settings).playbackRate).toBe(0.65);
+  });
+
+  it("reset restores playback rate to 1", () => {
+    settings.setPlaybackRate(0.75);
+    settings.reset();
+    expect(get(settings).playbackRate).toBe(1);
+  });
 });
