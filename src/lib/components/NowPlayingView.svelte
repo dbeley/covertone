@@ -18,7 +18,7 @@
   let shuffle = $derived($player.shuffle);
   let favorited = $derived($player.favorited);
   let fullscreen = $derived($settings.fullscreen);
-  let rate = $derived($settings.playbackRate);
+  let rate = $derived($player.rate);
   let rateOpen = $state(false);
   let serverUrl = $derived($settings.serverUrl);
   let username = $derived($settings.username);

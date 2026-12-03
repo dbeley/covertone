@@ -19,6 +19,7 @@ const mockPlayerState = {
   currentTime: 0,
   duration: 0,
   volume: 1,
+  rate: 1,
   repeating: false,
   shuffle: false,
   favorited: false,
@@ -110,6 +111,7 @@ describe("NowPlayingView", () => {
     mockPlayerState.repeating = false;
     mockPlayerState.shuffle = false;
     mockPlayerState.favorited = false;
+    mockPlayerState.rate = 1;
     apiMock.star.mockClear();
     apiMock.unstar.mockClear();
     queueDrawerOpen.set.mockClear();
@@ -156,6 +158,21 @@ describe("NowPlayingView", () => {
     render(NowPlayingView);
     const pill = screen.getByLabelText("Playback speed");
     expect(pill.textContent?.trim()).toBe("1×");
+  });
+
+  it("displays the rate coming from the player state", () => {
+    mockPlayerState.status = "playing";
+    mockPlayerState.currentTrack = {
+      title: "Test Song",
+      artist: "Test Artist",
+      album: "Test Album",
+      coverArt: "123",
+    };
+    mockPlayerState.rate = 0.75;
+    render(NowPlayingView);
+    expect(screen.getByLabelText("Playback speed").textContent?.trim()).toBe(
+      "0.75×",
+    );
   });
 
   it("opens the speed sheet and nudges the rate by 0.05", async () => {

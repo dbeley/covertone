@@ -18,18 +18,9 @@ export interface SettingsState {
   accentColor: string;
   fullscreen: boolean;
   offlineCacheEnabled: boolean;
-  playbackRate: number;
 }
 
 const STORAGE_KEY = "covertone-settings";
-
-export const MIN_PLAYBACK_RATE = 0.25;
-export const MAX_PLAYBACK_RATE = 2;
-
-export function clampPlaybackRate(rate: number): number {
-  if (!Number.isFinite(rate)) return 1;
-  return Math.min(MAX_PLAYBACK_RATE, Math.max(MIN_PLAYBACK_RATE, rate));
-}
 
 function resolveAppliedTheme(theme: Theme): AppliedTheme {
   if (theme === "system") {
@@ -138,7 +129,6 @@ function createSettings() {
     accentColor: persisted.accentColor ?? "",
     fullscreen: persisted.fullscreen ?? false,
     offlineCacheEnabled: persisted.offlineCacheEnabled ?? false,
-    playbackRate: clampPlaybackRate(persisted.playbackRate ?? 1),
   });
 
   if (persisted.accentColor) {
@@ -162,13 +152,6 @@ function createSettings() {
       update((state) => {
         const next = { ...state, fullscreen };
         persist({ fullscreen });
-        return next;
-      });
-    },
-    setPlaybackRate(rate: number) {
-      update((state) => {
-        const next = { ...state, playbackRate: clampPlaybackRate(rate) };
-        persist({ playbackRate: next.playbackRate });
         return next;
       });
     },
@@ -260,7 +243,6 @@ function createSettings() {
         accentColor: "",
         fullscreen: false,
         offlineCacheEnabled: false,
-        playbackRate: 1,
       });
     },
     reload() {
@@ -281,7 +263,6 @@ function createSettings() {
         accentColor: persisted.accentColor ?? "",
         fullscreen: persisted.fullscreen ?? false,
         offlineCacheEnabled: persisted.offlineCacheEnabled ?? false,
-        playbackRate: clampPlaybackRate(persisted.playbackRate ?? 1),
       });
     },
   };

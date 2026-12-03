@@ -40,7 +40,6 @@ vi.mock("$lib/player/AudioEngine", () => ({
 }));
 
 import { player } from "$lib/stores/player";
-import { settings } from "$lib/stores/settings";
 
 const mockSong: Song = {
   id: "1",
@@ -398,25 +397,45 @@ describe("player store", () => {
     URL.createObjectURL = originalCreate;
   });
 
-  it("setRate applies the rate to the live engine and persists it", () => {
-    settings.setPlaybackRate(1);
+  it("setRate applies the rate to the live engine and to state", () => {
     player.setStreamBase("https://example.com/rest/stream?id=");
     player.playTrack(mockSong);
 
     player.setRate(0.7);
 
     expect(mockEngine.setRate).toHaveBeenCalledWith(0.7);
-    expect(get(settings).playbackRate).toBe(0.7);
+    expect(get(player).rate).toBe(0.7);
   });
 
-  it("re-applies the stored rate to each new engine", () => {
-    settings.setPlaybackRate(0.6);
+  it("resets the rate to 1 when a different track starts", () => {
     player.setStreamBase("https://example.com/rest/stream?id=");
+    player.playTrack(mockSong);
+    player.setRate(0.7);
+
+    player.playTrack({ ...mockSong, id: "2", title: "Next Song" });
+
+    // The state must follow the audio element: leaving rate at 0.7 here is
+    // what made the speed pill show a stale value after a track change.
+    expect(get(player).rate).toBe(1);
+    expect(mockEngine.setRate).toHaveBeenLastCalledWith(1);
+  });
+
+  it("keeps the rate when the same track is replayed", () => {
+    player.setStreamBase("https://example.com/rest/stream?id=");
+    player.playTrack(mockSong);
+    player.setRate(0.7);
 
     player.playTrack(mockSong);
 
-    // Every playTrack builds a fresh AudioEngine, which would otherwise
-    // default back to 1x and silently undo a slowed-down practice session.
-    expect(mockEngine.setRate).toHaveBeenCalledWith(0.6);
+    expect(get(player).rate).toBe(0.7);
+    expect(mockEngine.setRate).toHaveBeenLastCalledWith(0.7);
+  });
+
+  it("clamps the rate to the supported range", () => {
+    player.setRate(0.01);
+    expect(get(player).rate).toBe(0.25);
+
+    player.setRate(9);
+    expect(get(player).rate).toBe(2);
   });
 });
